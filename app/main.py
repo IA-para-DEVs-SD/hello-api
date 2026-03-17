@@ -55,18 +55,18 @@ def get_user(user_id: int):
 @app.post("/users", response_model=User, status_code=201, tags=["Users"])
 def create_user(user: User):
     """
-    Cria um novo usuário
+    Cria um novo usuário, validando duplicidade de ID e gerando ID automático quando necessário.
     """
     global next_id
 
-    # Verifica se o ID já existe
-    for existing_user in users_db:
-        if existing_user.id == user.id:
-            raise HTTPException(status_code=400, detail="ID já existe")
+    id_already_exists = any(existing_user.id == user.id for existing_user in users_db)
+    if id_already_exists:
+        raise HTTPException(status_code=400, detail="ID já existe")
 
-    # Se o ID não foi fornecido, usa o próximo ID disponível
+    # Convencao atual: id=0 indica que a API deve gerar o proximo ID.
     if user.id == 0:
-        user.id = next_id
+        generated_id = next_id
+        user.id = generated_id
         next_id += 1
 
     users_db.append(user)
